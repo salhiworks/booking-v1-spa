@@ -1,0 +1,88 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+}
+
+html, body, #root {
+  height: 100%;
+}
+
+body {
+  font-family: 'Inter', system-ui, sans-serif;
+  background: #fbf8f3;
+  color: #382a19;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: rgba(154, 170, 130, 0.35);
+  color: #262a18;
+}
+
+.font-display {
+  font-feature-settings: "liga" on, "dlig" on;
+}
+
+/* ——— Premium scroll behavior ——— */
+html {
+  scroll-behavior: smooth;
+}
+
+/* ——— Utility classes ——— */
+@layer components {
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full bg-olive-500 text-cream-50 font-medium text-sm tracking-wide transition-all duration-300 hover:bg-olive-600 hover:shadow-lift active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full border border-olive-500/20 text-olive-600 font-medium text-sm tracking-wide transition-all duration-300 hover:bg-olive-500/5 hover:border-olive-500/40 active:scale-[0.98];
+  }
+  .btn-gold {
+    @apply inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full bg-gradient-to-br from-gold-200 to-gold-400 text-espresso-500 font-medium text-sm tracking-wide transition-all duration-300 hover:shadow-lift active:scale-[0.98];
+  }
+  .input-field {
+    @apply w-full px-4 py-3 rounded-xl bg-cream-50 border border-clay-100 text-espresso-500 placeholder:text-clay-200 focus:outline-none focus:border-sage-300 focus:ring-2 focus:ring-sage-200/40 transition-all duration-200;
+  }
+  .label {
+    @apply block text-xs font-medium tracking-wider-2 uppercase text-clay-300 mb-2;
+  }
+  .eyebrow {
+    @apply inline-flex items-center gap-2 text-[11px] font-medium tracking-wider-2 uppercase text-sage-500;
+  }
+  .card {
+    @apply bg-cream-50 rounded-2xl border border-clay-100 shadow-soft;
+  }
+  .divider-gold {
+    @apply h-px w-12 bg-gradient-to-r from-transparent via-gold-300 to-transparent;
+  }
+  .grain::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.4;
+    mix-blend-mode: multiply;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' /%3E%3CfeColorMatrix values='0 0 0 0 0.4 0 0 0 0 0.35 0 0 0 0 0.25 0 0 0 0.07 0' /%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' /%3E%3C/svg%3E");
+  }
+}
+
+/* ——— Custom scrollbar ——— */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: #f7f1e8;
+}
+::-webkit-scrollbar-thumb {
+  background: #c9b07f;
+  border-radius: 999px;
+  border: 2px solid #f7f1e8;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #b89866;
+}
