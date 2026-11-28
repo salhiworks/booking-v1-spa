@@ -13,7 +13,8 @@ import {
   Sparkles,
   User,
 } from 'lucide-react'
-import { supabase } from '@/lib/supabase'
+import { isSupabaseConfigured, supabase } from '@/lib/supabase'
+import { businessNow } from '@/lib/businessTime'
 import { useServices } from '@/hooks/useServices'
 import { useSpaSettings } from '@/hooks/useSpaSettings'
 import { generateTimeSlots, getSelectableDates, TimeSlot } from '@/lib/availability'
@@ -27,8 +28,8 @@ import {
 } from '@/lib/utils'
 import { imageForService, images } from '@/data/images'
 import type {
-  Appointment,
   BlockedDate,
+  BookedSlot,
   BusinessHours,
   Service,
 } from '@/types/database'
@@ -65,7 +66,8 @@ export const Booking = forwardRef<BookingHandle, {}>((_, ref) => {
 
   const [businessHours, setBusinessHours] = useState<BusinessHours[]>([])
   const [blockedDates, setBlockedDates] = useState<BlockedDate[]>([])
-  const [appointments, setAppointments] = useState<Appointment[]>([])
+  const [appointments, setAppointments] = useState<BookedSlot[]>([])
+  const [busyRefresh, setBusyRefresh] = useState(0)
   const [loadingAvailability, setLoadingAvailability] = useState(false)
 
   useImperativeHandle(ref, () => ({
@@ -83,31 +85,38 @@ export const Booking = forwardRef<BookingHandle, {}>((_, ref) => {
     if (step < 1) return
     let cancelled = false
     setLoadingAvailability(true)
+    // Visitors cannot read appointments; get_booked_slots returns busy times
+    // only (no customer details). The range is at most 62 days.
+    const today = businessNow(settings?.time_zone)
     Promise.all([
       supabase.from('business_hours').select('*'),
       supabase.from('blocked_dates').select('*'),
-      supabase
-        .from('appointments')
-        .select('*')
-        .gte('appointment_date', toDateString(new Date()))
-        .lte('appointment_date', toDateString(addDays(new Date(), 60)))
-        .neq('status', 'cancelled'),
+      isSupabaseConfigured
+        ? supabase.rpc('get_booked_slots', {
+            p_from: toDateString(today),
+            p_to: toDateString(addDays(today, 60)),
+          })
+        : Promise.resolve({ data: [], error: null }),
     ])
       .then(([bh, bd, ap]) => {
         if (cancelled) return
         setBusinessHours(bh.data ?? [])
         setBlockedDates(bd.data ?? [])
-        setAppointments(ap.data ?? [])
+        if (ap.error) {
+          // The database still refuses a double booking on insert.
+          console.warn('[Serenity] Could not load booked times:', ap.error.message)
+        }
+        setAppointments(ap.error ? [] : ((ap.data as BookedSlot[] | null) ?? []))
       })
       .finally(() => !cancelled && setLoadingAvailability(false))
     return () => {
       cancelled = true
     }
-  }, [step])
+  }, [step, busyRefresh, settings?.time_zone])
 
   const selectableDates = useMemo(
-    () => getSelectableDates(businessHours, blockedDates, 21),
-    [businessHours, blockedDates]
+    () => getSelectableDates(businessHours, blockedDates, 21, businessNow(settings?.time_zone)),
+    [businessHours, blockedDates, settings?.time_zone]
   )
 
   const slots = useMemo(() => {
@@ -119,6 +128,7 @@ export const Booking = forwardRef<BookingHandle, {}>((_, ref) => {
       blockedDates,
       appointments,
       settings,
+      now: businessNow(settings?.time_zone),
     })
   }, [service, date, businessHours, blockedDates, appointments, settings])
 
@@ -149,10 +159,21 @@ export const Booking = forwardRef<BookingHandle, {}>((_, ref) => {
         status: 'pending',
         notes: form.notes.trim() || null,
       })
-      if (error) throw error
+      if (error) {
+        if (error.code === '23P01') {
+          // Someone took this time a moment ago: refresh busy times and go
+          // back to time selection. The details stay filled in.
+          setSubmitError(error.message || 'That time was just booked. Please choose another time.')
+          setSlot(null)
+          setBusyRefresh((n) => n + 1)
+          setStep(1)
+          return
+        }
+        throw error
+      }
       setStep(3)
     } catch (e: any) {
-      setSubmitError(e.message ?? 'Something went wrong. Please try again.')
+      setSubmitError(e?.message || 'Something went wrong. Please try again.')
     } finally {
       setSubmitting(false)
     }
@@ -270,6 +291,7 @@ export const Booking = forwardRef<BookingHandle, {}>((_, ref) => {
                   slot={slot}
                   setSlot={setSlot}
                   slots={slots}
+                  error={submitError}
                   onBack={() => setStep(0)}
                   onNext={() => slot && setStep(2)}
                 />
@@ -458,6 +480,7 @@ function StepDateTime({
   slot,
   setSlot,
   slots,
+  error,
   onBack,
   onNext,
 }: {
@@ -469,6 +492,7 @@ function StepDateTime({
   slot: TimeSlot | null
   setSlot: (s: TimeSlot) => void
   slots: TimeSlot[]
+  error?: string | null
   onBack: () => void
   onNext: () => void
 }) {
@@ -479,6 +503,12 @@ function StepDateTime({
         title="Choose a date & time"
         subtitle={`${service.name} · ${formatDuration(service.duration_minutes)}`}
       />
+
+      {error && (
+        <div className="mt-4 px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">
+          {error}
+        </div>
+      )}
 
       <div className="mt-7">
         <div className="label">Select a date</div>

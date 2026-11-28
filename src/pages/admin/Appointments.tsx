@@ -64,7 +64,8 @@ export default function Appointments() {
       .eq('id', id)
     setUpdating(false)
     if (error) {
-      toast.error(error.message)
+      // The row keeps its previous status; 23P01 = overlaps another booking.
+      toast.error(error.code === '23P01' ? 'This time overlaps another booking.' : error.message)
     } else {
       toast.success(`Status updated to ${status}`)
       setData((prev) =>

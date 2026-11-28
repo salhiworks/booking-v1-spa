@@ -1,5 +1,5 @@
 import { addDays, addMinutes, isBefore } from 'date-fns'
-import type { Appointment, BlockedDate, BusinessHours, Service, SpaSettings } from '@/types/database'
+import type { BlockedDate, BookedSlot, BusinessHours, Service, SpaSettings } from '@/types/database'
 import {
   combineDateAndMinutes,
   formatTimeLabel,
@@ -19,7 +19,8 @@ interface AvailabilityArgs {
   service: Service
   businessHours: BusinessHours[]
   blockedDates: BlockedDate[]
-  appointments: Appointment[]
+  // Busy times from get_booked_slots (pending and confirmed only).
+  appointments: BookedSlot[]
   settings: SpaSettings | null
   now?: Date
 }
@@ -56,10 +57,8 @@ export function generateTimeSlots({
   const closeMins = timeStringToMinutes(hours.end_time)
   const duration = service.duration_minutes
 
-  // Existing appointments for the date that block availability
-  const sameDay = appointments.filter(
-    (a) => a.appointment_date === dateString && a.status !== 'cancelled'
-  )
+  // Busy times for the date (get_booked_slots never returns cancelled rows)
+  const sameDay = appointments.filter((a) => a.appointment_date === dateString)
 
   const slots: TimeSlot[] = []
   for (let m = openMins; m + duration <= closeMins; m += interval) {

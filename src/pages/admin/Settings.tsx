@@ -21,6 +21,7 @@ interface FormState {
   spa_address: string
   slot_interval_minutes: number
   booking_notice_hours: number
+  time_zone: string
 }
 
 const EMPTY: FormState = {
@@ -30,6 +31,7 @@ const EMPTY: FormState = {
   spa_address: '',
   slot_interval_minutes: 30,
   booking_notice_hours: 2,
+  time_zone: '',
 }
 
 export default function Settings() {
@@ -58,6 +60,7 @@ export default function Settings() {
           spa_address: data.spa_address,
           slot_interval_minutes: data.slot_interval_minutes,
           booking_notice_hours: data.booking_notice_hours,
+          time_zone: data.time_zone ?? '',
         })
       }
       setLoading(false)
@@ -70,17 +73,18 @@ export default function Settings() {
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     setSaving(true)
+    const payload = { ...form, time_zone: form.time_zone.trim() || 'America/New_York' }
     try {
       if (existing) {
         const { error } = await supabase
           .from('spa_settings')
-          .update(form)
+          .update(payload)
           .eq('id', existing.id)
         if (error) throw error
       } else {
         const { data, error } = await supabase
           .from('spa_settings')
-          .insert(form)
+          .insert(payload)
           .select()
           .single()
         if (error) throw error
@@ -195,6 +199,21 @@ export default function Settings() {
                         ...form,
                         booking_notice_hours: Number(e.target.value),
                       })
+                    }
+                    className="input-field"
+                  />
+                </Field>
+                <Field
+                  label="Time Zone"
+                  icon={<Clock3 size={14} />}
+                  hint="IANA time zone, e.g. America/New_York"
+                >
+                  <input
+                    type="text"
+                    placeholder="America/New_York"
+                    value={form.time_zone}
+                    onChange={(e) =>
+                      setForm({ ...form, time_zone: e.target.value })
                     }
                     className="input-field"
                   />
