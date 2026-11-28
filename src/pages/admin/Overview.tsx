@@ -10,7 +10,8 @@ import {
 } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { PageHeader } from '@/components/admin/AdminLayout'
-import { cn, formatPrice, toDateString } from '@/lib/utils'
+import { cn, formatPrice } from '@/lib/utils'
+import { useBusinessToday } from '@/hooks/useBusinessToday'
 import type { Appointment, Service } from '@/types/database'
 
 interface Joined extends Appointment {
@@ -44,7 +45,7 @@ export default function Overview() {
     }
   }, [])
 
-  const today = toDateString(new Date())
+  const today = useBusinessToday()
   const stats = useMemo(() => {
     const upcoming = appointments.filter(
       (a) =>

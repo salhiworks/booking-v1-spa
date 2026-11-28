@@ -4,14 +4,15 @@ import { CalendarOff, Loader2, Plus, Trash2 } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { PageHeader } from '@/components/admin/AdminLayout'
 import { useToast } from '@/components/ui/Toast'
-import { toDateString } from '@/lib/utils'
+import { useBusinessToday } from '@/hooks/useBusinessToday'
 import type { BlockedDate } from '@/types/database'
 
 export default function BlockedDates() {
   const toast = useToast()
   const [items, setItems] = useState<BlockedDate[]>([])
   const [loading, setLoading] = useState(true)
-  const [date, setDate] = useState<string>(toDateString(new Date()))
+  const today = useBusinessToday()
+  const [date, setDate] = useState<string>(today)
   const [reason, setReason] = useState('')
   const [adding, setAdding] = useState(false)
 
@@ -30,6 +31,11 @@ export default function BlockedDates() {
     load()
   }, [])
 
+  // Default to the spa's today once its time zone is known.
+  useEffect(() => {
+    setDate(today)
+  }, [today])
+
   const add = async (e: FormEvent) => {
     e.preventDefault()
     if (!date) return
@@ -43,7 +49,7 @@ export default function BlockedDates() {
       return
     }
     toast.success('Date blocked')
-    setDate(toDateString(new Date()))
+    setDate(today)
     setReason('')
     load()
   }

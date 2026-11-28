@@ -16,9 +16,12 @@ const DEFAULTS: SpaSettings = {
 export function useSpaSettings() {
   const [settings, setSettings] = useState<SpaSettings | null>(null)
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(false)
+  const [reloadKey, setReloadKey] = useState(0)
 
   useEffect(() => {
     let mounted = true
+    setError(false)
     ;(async () => {
       const { data, error } = await supabase
         .from('spa_settings')
@@ -28,13 +31,16 @@ export function useSpaSettings() {
         .maybeSingle()
       if (!mounted) return
       if (error) console.error('[spa_settings]', error)
+      setError(!!error)
       setSettings(data ?? null)
       setLoading(false)
     })()
     return () => {
       mounted = false
     }
-  }, [])
+  }, [reloadKey])
 
-  return { settings: settings ?? DEFAULTS, raw: settings, loading }
+  const reload = () => setReloadKey((k) => k + 1)
+
+  return { settings: settings ?? DEFAULTS, raw: settings, loading, error, reload }
 }

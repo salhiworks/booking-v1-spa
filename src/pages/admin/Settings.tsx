@@ -13,6 +13,7 @@ import { supabase } from '@/lib/supabase'
 import { PageHeader } from '@/components/admin/AdminLayout'
 import { useToast } from '@/components/ui/Toast'
 import type { SpaSettings } from '@/types/database'
+import { DEFAULT_TIME_ZONE, timeZoneOptions } from '@/lib/businessTime'
 
 interface FormState {
   spa_name: string
@@ -31,7 +32,7 @@ const EMPTY: FormState = {
   spa_address: '',
   slot_interval_minutes: 30,
   booking_notice_hours: 2,
-  time_zone: '',
+  time_zone: DEFAULT_TIME_ZONE,
 }
 
 export default function Settings() {
@@ -60,7 +61,7 @@ export default function Settings() {
           spa_address: data.spa_address,
           slot_interval_minutes: data.slot_interval_minutes,
           booking_notice_hours: data.booking_notice_hours,
-          time_zone: data.time_zone ?? '',
+          time_zone: data.time_zone ?? DEFAULT_TIME_ZONE,
         })
       }
       setLoading(false)
@@ -73,7 +74,7 @@ export default function Settings() {
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     setSaving(true)
-    const payload = { ...form, time_zone: form.time_zone.trim() || 'America/New_York' }
+    const payload = form
     try {
       if (existing) {
         const { error } = await supabase
@@ -206,17 +207,21 @@ export default function Settings() {
                 <Field
                   label="Time Zone"
                   icon={<Clock3 size={14} />}
-                  hint="IANA time zone, e.g. America/New_York"
+                  hint="Bookings, availability and booking notice use this time zone."
                 >
-                  <input
-                    type="text"
-                    placeholder="America/New_York"
+                  <select
                     value={form.time_zone}
                     onChange={(e) =>
                       setForm({ ...form, time_zone: e.target.value })
                     }
                     className="input-field"
-                  />
+                  >
+                    {timeZoneOptions(form.time_zone).map((tz) => (
+                      <option key={tz} value={tz}>
+                        {tz}
+                      </option>
+                    ))}
+                  </select>
                 </Field>
               </div>
             </Card>

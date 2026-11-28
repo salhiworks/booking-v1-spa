@@ -14,7 +14,7 @@ import {
   User,
 } from 'lucide-react'
 import { isSupabaseConfigured, supabase } from '@/lib/supabase'
-import { businessNow } from '@/lib/businessTime'
+import { businessNow, businessToday, resolveTimeZone } from '@/lib/businessTime'
 import { useServices } from '@/hooks/useServices'
 import { useSpaSettings } from '@/hooks/useSpaSettings'
 import { generateTimeSlots, getSelectableDates, TimeSlot } from '@/lib/availability'
@@ -47,9 +47,28 @@ interface FormState {
 
 const STEPS = ['Treatment', 'Date & time', 'Your details', 'Confirmed'] as const
 
+const SETUP_TITLE = "Online booking isn't set up yet."
+const SETUP_SQL = 'Site owner: run the Full Setup SQL from the guide in the Supabase SQL Editor.'
+const SETUP_TIME_ZONE = 'Site owner: choose your business time zone in the dashboard Settings.'
+const LOAD_FAILED = "We couldn't load the available times. Please try again."
+
+interface BookingNotice {
+  title: string
+  detail?: string
+  retry?: boolean
+}
+
 export const Booking = forwardRef<BookingHandle, {}>((_, ref) => {
-  const { services, loading: servicesLoading } = useServices({ onlyActive: true })
-  const { settings } = useSpaSettings()
+  const {
+    services,
+    loading: servicesLoading,
+    error: servicesError,
+    reload: reloadServices,
+  } = useServices({ onlyActive: true })
+  const { settings, raw, error: settingsError, reload: reloadSettings } = useSpaSettings()
+  // The spa's time zone: from its settings row, the default when there is no row,
+  // null when the row has a missing or invalid time_zone.
+  const timeZone = resolveTimeZone(raw)
 
   const [step, setStep] = useState(0)
   const [service, setService] = useState<Service | null>(null)
@@ -69,6 +88,8 @@ export const Booking = forwardRef<BookingHandle, {}>((_, ref) => {
   const [appointments, setAppointments] = useState<BookedSlot[]>([])
   const [busyRefresh, setBusyRefresh] = useState(0)
   const [loadingAvailability, setLoadingAvailability] = useState(false)
+  const [busyError, setBusyError] = useState<'missing' | 'failed' | null>(null)
+  const [refError, setRefError] = useState(false)
 
   useImperativeHandle(ref, () => ({
     selectService: (s: Service) => {
@@ -82,12 +103,14 @@ export const Booking = forwardRef<BookingHandle, {}>((_, ref) => {
 
   // Load availability data when entering step 1
   useEffect(() => {
-    if (step < 1) return
+    if (step < 1 || !timeZone) return
     let cancelled = false
     setLoadingAvailability(true)
+    setBusyError(null)
+    setRefError(false)
     // Visitors cannot read appointments; get_booked_slots returns busy times
     // only (no customer details). The range is at most 62 days.
-    const today = businessNow(settings?.time_zone)
+    const today = businessToday(timeZone)
     Promise.all([
       supabase.from('business_hours').select('*'),
       supabase.from('blocked_dates').select('*'),
@@ -100,27 +123,52 @@ export const Booking = forwardRef<BookingHandle, {}>((_, ref) => {
     ])
       .then(([bh, bd, ap]) => {
         if (cancelled) return
+        if (import.meta.env.PROD && (bh.error || bd.error)) setRefError(true)
         setBusinessHours(bh.data ?? [])
         setBlockedDates(bd.data ?? [])
         if (ap.error) {
-          // The database still refuses a double booking on insert.
-          console.warn('[Serenity] Could not load booked times:', ap.error.message)
+          // Never "all times free": a missing function means older SQL, anything else is a retry.
+          setBusyError(ap.error.code === 'PGRST202' || ap.error.code === '42883' ? 'missing' : 'failed')
+          setSlot(null)
         }
         setAppointments(ap.error ? [] : ((ap.data as BookedSlot[] | null) ?? []))
+      })
+      .catch(() => {
+        if (cancelled) return
+        setBusyError('failed')
+        setSlot(null)
       })
       .finally(() => !cancelled && setLoadingAvailability(false))
     return () => {
       cancelled = true
     }
-  }, [step, busyRefresh, settings?.time_zone])
+  }, [step, busyRefresh, timeZone])
 
   const selectableDates = useMemo(
-    () => getSelectableDates(businessHours, blockedDates, 21, businessNow(settings?.time_zone)),
-    [businessHours, blockedDates, settings?.time_zone]
+    () => (timeZone ? getSelectableDates(businessHours, blockedDates, 21, businessToday(timeZone)) : []),
+    [businessHours, blockedDates, timeZone]
   )
 
+  // Production never falls back to sample data: a failed load shows "try again".
+  const loadFailed = import.meta.env.PROD && (!!servicesError || settingsError || refError)
+  const retryLoad = () => {
+    if (servicesError) reloadServices()
+    if (settingsError) reloadSettings()
+    if (refError) setBusyRefresh((n) => n + 1)
+  }
+
+  // Shown instead of the time slots when booking cannot work yet (no time slots in that state).
+  const notice: BookingNotice | null =
+    timeZone === null
+      ? { title: SETUP_TITLE, detail: raw?.time_zone === undefined ? SETUP_SQL : SETUP_TIME_ZONE }
+      : busyError === 'missing'
+      ? { title: SETUP_TITLE, detail: SETUP_SQL }
+      : busyError === 'failed'
+      ? { title: LOAD_FAILED, retry: true }
+      : null
+
   const slots = useMemo(() => {
-    if (!service || !date) return []
+    if (!service || !date || !timeZone || busyError) return []
     return generateTimeSlots({
       date,
       service,
@@ -128,9 +176,9 @@ export const Booking = forwardRef<BookingHandle, {}>((_, ref) => {
       blockedDates,
       appointments,
       settings,
-      now: businessNow(settings?.time_zone),
+      now: businessNow(timeZone),
     })
-  }, [service, date, businessHours, blockedDates, appointments, settings])
+  }, [service, date, businessHours, blockedDates, appointments, settings, timeZone, busyError])
 
   const reset = () => {
     setStep(0)
@@ -269,7 +317,15 @@ export const Booking = forwardRef<BookingHandle, {}>((_, ref) => {
 
             {/* Right form column */}
             <div className="lg:col-span-8 p-8 sm:p-10 lg:p-14">
-              {step === 0 && (
+              {loadFailed && (
+                <div className="py-16 text-center">
+                  <p className="text-olive-700 font-medium">{LOAD_FAILED}</p>
+                  <button type="button" onClick={retryLoad} className="btn-ghost mt-5">
+                    Try again
+                  </button>
+                </div>
+              )}
+              {!loadFailed && step === 0 && (
                 <StepService
                   services={services}
                   loading={servicesLoading}
@@ -278,7 +334,7 @@ export const Booking = forwardRef<BookingHandle, {}>((_, ref) => {
                   onNext={() => service && setStep(1)}
                 />
               )}
-              {step === 1 && service && (
+              {!loadFailed && step === 1 && service && (
                 <StepDateTime
                   service={service}
                   loading={loadingAvailability}
@@ -292,11 +348,13 @@ export const Booking = forwardRef<BookingHandle, {}>((_, ref) => {
                   setSlot={setSlot}
                   slots={slots}
                   error={submitError}
+                  notice={notice}
+                  onRetry={() => setBusyRefresh((n) => n + 1)}
                   onBack={() => setStep(0)}
                   onNext={() => slot && setStep(2)}
                 />
               )}
-              {step === 2 && service && date && slot && (
+              {!loadFailed && step === 2 && service && date && slot && (
                 <StepDetails
                   form={form}
                   setForm={setForm}
@@ -481,6 +539,8 @@ function StepDateTime({
   setSlot,
   slots,
   error,
+  notice,
+  onRetry,
   onBack,
   onNext,
 }: {
@@ -493,6 +553,8 @@ function StepDateTime({
   setSlot: (s: TimeSlot) => void
   slots: TimeSlot[]
   error?: string | null
+  notice: BookingNotice | null
+  onRetry: () => void
   onBack: () => void
   onNext: () => void
 }) {
@@ -568,7 +630,17 @@ function StepDateTime({
 
       <div className="mt-8 flex-1 min-h-0">
         <div className="label">Available times</div>
-        {!date ? (
+        {notice ? (
+          <div className="py-8 px-4 text-center text-clay-300 border border-dashed border-clay-200 rounded-2xl">
+            <p className="font-medium text-olive-700">{notice.title}</p>
+            {notice.detail && <p className="mt-1 text-xs">{notice.detail}</p>}
+            {notice.retry && (
+              <button type="button" onClick={onRetry} className="btn-ghost mt-4">
+                Try again
+              </button>
+            )}
+          </div>
+        ) : !date ? (
           <div className="text-sm text-clay-300 italic">
             Select a date to view available time slots.
           </div>
