@@ -268,8 +268,8 @@ export const Booking = forwardRef<BookingHandle, {}>((_, ref) => {
             Book your <em className="italic font-light text-clay-400">treatment</em>.
           </h2>
           <p className="mt-5 text-espresso-300">
-            A few quiet steps to reserve your session — confirmed by our team within
-            hours.
+            A few quiet steps to request your session — personally confirmed by our
+            team.
           </p>
         </div>
 
@@ -778,7 +778,7 @@ function StepDetails({
         onBack={onBack}
         onNext={onSubmit}
         nextDisabled={!valid || submitting}
-        nextLabel={submitting ? 'Sending…' : 'Request booking'}
+        nextLabel={submitting ? 'Sending request…' : 'Request booking'}
         nextIcon={
           submitting ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />
         }
