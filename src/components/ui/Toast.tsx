@@ -65,7 +65,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 <Info size={14} />
               )}
             </div>
-            <div className="text-sm text-olive-700 flex-1 leading-relaxed">
+            <div
+              role={t.variant === 'error' ? 'alert' : 'status'}
+              className="text-sm text-olive-700 flex-1 leading-relaxed"
+            >
               {t.message}
             </div>
             <button

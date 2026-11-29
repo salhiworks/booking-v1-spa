@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useState } from 'react'
+import { FormEvent, useEffect, useId, useState } from 'react'
 import { format } from 'date-fns'
 import { CalendarOff, Loader2, Plus, Trash2 } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
@@ -15,6 +15,7 @@ export default function BlockedDates() {
   const [date, setDate] = useState<string>(today)
   const [reason, setReason] = useState('')
   const [adding, setAdding] = useState(false)
+  const fieldId = useId()
 
   const load = async () => {
     setLoading(true)
@@ -83,8 +84,9 @@ export default function BlockedDates() {
             </div>
             <h3 className="font-display text-2xl text-olive-700 mb-5">Block a date</h3>
 
-            <label className="label">Date</label>
+            <label htmlFor={`${fieldId}-date`} className="label">Date</label>
             <input
+              id={`${fieldId}-date`}
               type="date"
               required
               value={date}
@@ -92,8 +94,9 @@ export default function BlockedDates() {
               className="input-field"
             />
 
-            <label className="label mt-4">Reason (optional)</label>
+            <label htmlFor={`${fieldId}-reason`} className="label mt-4">Reason (optional)</label>
             <textarea
+              id={`${fieldId}-reason`}
               rows={3}
               value={reason}
               onChange={(e) => setReason(e.target.value)}

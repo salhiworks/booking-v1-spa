@@ -146,6 +146,7 @@ export default function BusinessHours() {
               </div>
               <div className="col-span-3 flex items-center gap-3">
                 <Switch
+                  label={`Open on ${WEEKDAY_NAMES[r.weekday]}`}
                   checked={r.is_open}
                   onChange={(v) => updateRow(i, { is_open: v })}
                 />
@@ -155,12 +156,14 @@ export default function BusinessHours() {
               </div>
               <div className="col-span-6 flex items-center gap-3 justify-end">
                 <TimeInput
+                  label={`${WEEKDAY_NAMES[r.weekday]} opening time`}
                   value={toInputTime(r.start_time)}
                   onChange={(v) => updateRow(i, { start_time: `${v}:00` })}
                   disabled={!r.is_open}
                 />
                 <span className="text-clay-300 text-sm">to</span>
                 <TimeInput
+                  label={`${WEEKDAY_NAMES[r.weekday]} closing time`}
                   value={toInputTime(r.end_time)}
                   onChange={(v) => updateRow(i, { end_time: `${v}:00` })}
                   disabled={!r.is_open}
@@ -180,15 +183,20 @@ export default function BusinessHours() {
 }
 
 function Switch({
+  label,
   checked,
   onChange,
 }: {
+  label: string
   checked: boolean
   onChange: (v: boolean) => void
 }) {
   return (
     <button
       type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
       onClick={() => onChange(!checked)}
       className={cn(
         'relative w-12 h-7 rounded-full transition-colors shrink-0',
@@ -206,10 +214,12 @@ function Switch({
 }
 
 function TimeInput({
+  label,
   value,
   onChange,
   disabled,
 }: {
+  label: string
   value: string
   onChange: (v: string) => void
   disabled?: boolean
@@ -217,6 +227,7 @@ function TimeInput({
   return (
     <input
       type="time"
+      aria-label={label}
       value={value}
       onChange={(e) => onChange(e.target.value)}
       disabled={disabled}

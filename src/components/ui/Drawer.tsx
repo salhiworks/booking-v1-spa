@@ -34,7 +34,8 @@ export function Drawer({
     <div
       className={cn(
         'fixed inset-0 z-50 transition-all duration-300',
-        open ? 'pointer-events-auto' : 'pointer-events-none'
+        // invisible (after the slide-out) keeps a closed drawer's controls out of the tab order
+        open ? 'pointer-events-auto' : 'pointer-events-none invisible'
       )}
       aria-hidden={!open}
     >

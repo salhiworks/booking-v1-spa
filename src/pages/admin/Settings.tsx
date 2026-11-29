@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useState } from 'react'
+import { FormEvent, useEffect, useId, useState } from 'react'
 import {
   Building2,
   Clock3,
@@ -54,6 +54,7 @@ export default function Settings() {
   // The time zone stored in the settings row (the reminder follows the saved value, not the select).
   const [savedTimeZone, setSavedTimeZone] = useState<string>(DEFAULT_TIME_ZONE)
   const [tzReminderDismissed, setTzReminderDismissed] = useState(readTzReminderDismissed)
+  const fieldId = useId()
 
   const dismissTzReminder = () => {
     setTzReminderDismissed(true)
@@ -144,16 +145,18 @@ export default function Settings() {
           <div className="lg:col-span-2 space-y-6">
             <Card title="Spa profile" description="How guests find and recognize you.">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                <Field label="Spa name" icon={<Building2 size={14} />} full>
+                <Field label="Spa name" htmlFor={`${fieldId}-name`} icon={<Building2 size={14} />} full>
                   <input
+                    id={`${fieldId}-name`}
                     required
                     value={form.spa_name}
                     onChange={(e) => setForm({ ...form, spa_name: e.target.value })}
                     className="input-field"
                   />
                 </Field>
-                <Field label="Email" icon={<Mail size={14} />}>
+                <Field label="Email" htmlFor={`${fieldId}-email`} icon={<Mail size={14} />}>
                   <input
+                    id={`${fieldId}-email`}
                     required
                     type="email"
                     value={form.spa_email}
@@ -161,16 +164,18 @@ export default function Settings() {
                     className="input-field"
                   />
                 </Field>
-                <Field label="Phone" icon={<Phone size={14} />}>
+                <Field label="Phone" htmlFor={`${fieldId}-phone`} icon={<Phone size={14} />}>
                   <input
+                    id={`${fieldId}-phone`}
                     required
                     value={form.spa_phone}
                     onChange={(e) => setForm({ ...form, spa_phone: e.target.value })}
                     className="input-field"
                   />
                 </Field>
-                <Field label="Address" icon={<MapPin size={14} />} full>
+                <Field label="Address" htmlFor={`${fieldId}-address`} icon={<MapPin size={14} />} full>
                   <textarea
+                    id={`${fieldId}-address`}
                     rows={2}
                     required
                     value={form.spa_address}
@@ -190,10 +195,12 @@ export default function Settings() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                 <Field
                   label="Slot interval (minutes)"
+                  htmlFor={`${fieldId}-interval`}
                   icon={<Timer size={14} />}
                   hint="Spacing between time slots, e.g. every 30 minutes."
                 >
                   <input
+                    id={`${fieldId}-interval`}
                     required
                     type="number"
                     min={5}
@@ -210,10 +217,12 @@ export default function Settings() {
                 </Field>
                 <Field
                   label="Booking notice (hours)"
+                  htmlFor={`${fieldId}-notice`}
                   icon={<Clock3 size={14} />}
                   hint="Minimum hours before a session that guests can still book."
                 >
                   <input
+                    id={`${fieldId}-notice`}
                     required
                     type="number"
                     min={0}
@@ -230,10 +239,12 @@ export default function Settings() {
                 </Field>
                 <Field
                   label="Time Zone"
+                  htmlFor={`${fieldId}-timezone`}
                   icon={<Clock3 size={14} />}
                   hint="Bookings, availability and booking notice use this time zone."
                 >
                   <select
+                    id={`${fieldId}-timezone`}
                     value={form.time_zone}
                     onChange={(e) =>
                       setForm({ ...form, time_zone: e.target.value })
@@ -354,12 +365,14 @@ function Card({
 
 function Field({
   label,
+  htmlFor,
   icon,
   full,
   hint,
   children,
 }: {
   label: string
+  htmlFor: string
   icon?: React.ReactNode
   full?: boolean
   hint?: string
@@ -367,10 +380,10 @@ function Field({
 }) {
   return (
     <div className={full ? 'md:col-span-2' : ''}>
-      <div className="label flex items-center gap-2">
+      <label htmlFor={htmlFor} className="label flex items-center gap-2">
         {icon && <span className="text-clay-300">{icon}</span>}
         {label}
-      </div>
+      </label>
       {children}
       {hint && <p className="text-xs text-clay-300 mt-1.5">{hint}</p>}
     </div>

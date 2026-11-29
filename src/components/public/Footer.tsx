@@ -1,9 +1,19 @@
 import { Link } from 'react-router-dom'
-import { Instagram, Mail, MapPin, Phone } from 'lucide-react'
+import { Instagram, Mail, MapPin, Phone, type LucideIcon } from 'lucide-react'
 import { Logo } from '@/components/ui/Logo'
 import type { SpaSettings } from '@/types/database'
 
+// Social profiles: add your profile URL to show its icon. Entries without a URL stay hidden.
+const SOCIAL_LINKS: { label: string; href: string; icon: LucideIcon }[] = [
+  { label: 'Instagram', href: '', icon: Instagram },
+]
+
 export function Footer({ settings }: { settings: SpaSettings }) {
+  const iconLinks = [
+    ...SOCIAL_LINKS,
+    { label: 'Email', href: settings.spa_email ? `mailto:${settings.spa_email}` : '', icon: Mail },
+  ].filter((link) => link.href)
+
   return (
     <footer id="contact" className="relative bg-olive-700 text-cream-100 overflow-hidden">
       <div className="absolute inset-0 grain pointer-events-none opacity-30" />
@@ -17,10 +27,15 @@ export function Footer({ settings }: { settings: SpaSettings }) {
               {settings.spa_name} is an intentional sanctuary in the heart of the city —
               composed for those who believe stillness is a kind of luxury.
             </p>
-            <div className="mt-8 flex gap-3">
-              <SocialIcon label="Instagram"><Instagram size={16} /></SocialIcon>
-              <SocialIcon label="Email"><Mail size={16} /></SocialIcon>
-            </div>
+            {iconLinks.length > 0 && (
+              <div className="mt-8 flex gap-3">
+                {iconLinks.map(({ label, href, icon: Icon }) => (
+                  <SocialIcon key={label} label={label} href={href}>
+                    <Icon size={16} />
+                  </SocialIcon>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="lg:col-span-3">
@@ -92,10 +107,18 @@ function FooterTitle({ children }: { children: React.ReactNode }) {
   )
 }
 
-function SocialIcon({ label, children }: { label: string; children: React.ReactNode }) {
+function SocialIcon({
+  label,
+  href,
+  children,
+}: {
+  label: string
+  href: string
+  children: React.ReactNode
+}) {
   return (
     <a
-      href="#"
+      href={href}
       aria-label={label}
       className="w-10 h-10 rounded-full border border-cream-100/15 flex items-center justify-center text-cream-100/70 hover:text-cream-50 hover:border-cream-100/40 hover:bg-cream-100/5 transition-all"
     >
