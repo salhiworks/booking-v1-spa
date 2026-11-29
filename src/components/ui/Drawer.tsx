@@ -65,6 +65,7 @@ export function Drawer({
           </div>
           <button
             onClick={onClose}
+            aria-label="Close"
             className="w-9 h-9 rounded-full hover:bg-cream-100 flex items-center justify-center text-clay-300 hover:text-olive-700 transition-colors"
           >
             <X size={18} />

@@ -45,10 +45,15 @@ interface FormState {
   notes: string
 }
 
-const STEPS = ['Treatment', 'Date & time', 'Your details', 'Confirmed'] as const
+const STEPS = ['Treatment', 'Date & time', 'Your details', 'Requested'] as const
 
 const SETUP_TITLE = "Online booking isn't set up yet."
 const SETUP_SQL = 'Site owner: run the Full Setup SQL from the guide in the Supabase SQL Editor.'
+const UPDATE_TITLE = 'Online booking needs a database update.'
+const UPDATE_SQL =
+  'Site owner: this database was set up with an earlier version of the guide. Don\'t run the Full Setup SQL again — it can\'t update existing tables. See "Database setup is out of date" in the project README.'
+// A table is missing: a new, empty Supabase project.
+const isMissingTable = (code?: string | null) => code === 'PGRST205' || code === '42P01'
 const SETUP_TIME_ZONE = 'Site owner: choose your business time zone in the dashboard Settings.'
 const LOAD_FAILED = "We couldn't load the available times. Please try again."
 
@@ -63,9 +68,16 @@ export const Booking = forwardRef<BookingHandle, {}>((_, ref) => {
     services,
     loading: servicesLoading,
     error: servicesError,
+    errorCode: servicesErrorCode,
     reload: reloadServices,
   } = useServices({ onlyActive: true })
-  const { settings, raw, error: settingsError, reload: reloadSettings } = useSpaSettings()
+  const {
+    settings,
+    raw,
+    error: settingsError,
+    errorCode: settingsErrorCode,
+    reload: reloadSettings,
+  } = useSpaSettings()
   // The spa's time zone: from its settings row, the default when there is no row,
   // null when the row has a missing or invalid time_zone.
   const timeZone = resolveTimeZone(raw)
@@ -89,7 +101,7 @@ export const Booking = forwardRef<BookingHandle, {}>((_, ref) => {
   const [busyRefresh, setBusyRefresh] = useState(0)
   const [loadingAvailability, setLoadingAvailability] = useState(false)
   const [busyError, setBusyError] = useState<'missing' | 'failed' | null>(null)
-  const [refError, setRefError] = useState(false)
+  const [refError, setRefError] = useState<'setup' | 'failed' | null>(null)
 
   useImperativeHandle(ref, () => ({
     selectService: (s: Service) => {
@@ -107,7 +119,7 @@ export const Booking = forwardRef<BookingHandle, {}>((_, ref) => {
     let cancelled = false
     setLoadingAvailability(true)
     setBusyError(null)
-    setRefError(false)
+    setRefError(null)
     // Visitors cannot read appointments; get_booked_slots returns busy times
     // only (no customer details). The range is at most 62 days.
     const today = businessToday(timeZone)
@@ -123,7 +135,9 @@ export const Booking = forwardRef<BookingHandle, {}>((_, ref) => {
     ])
       .then(([bh, bd, ap]) => {
         if (cancelled) return
-        if (import.meta.env.PROD && (bh.error || bd.error)) setRefError(true)
+        if (import.meta.env.PROD && (bh.error || bd.error)) {
+          setRefError(isMissingTable(bh.error?.code) || isMissingTable(bd.error?.code) ? 'setup' : 'failed')
+        }
         setBusinessHours(bh.data ?? [])
         setBlockedDates(bd.data ?? [])
         if (ap.error) {
@@ -150,7 +164,10 @@ export const Booking = forwardRef<BookingHandle, {}>((_, ref) => {
   )
 
   // Production never falls back to sample data: a failed load shows "try again".
-  const loadFailed = import.meta.env.PROD && (!!servicesError || settingsError || refError)
+  const loadFailed = import.meta.env.PROD && (!!servicesError || settingsError || !!refError)
+  const setupMissing =
+    loadFailed &&
+    (isMissingTable(servicesErrorCode) || isMissingTable(settingsErrorCode) || refError === 'setup')
   const retryLoad = () => {
     if (servicesError) reloadServices()
     if (settingsError) reloadSettings()
@@ -160,9 +177,11 @@ export const Booking = forwardRef<BookingHandle, {}>((_, ref) => {
   // Shown instead of the time slots when booking cannot work yet (no time slots in that state).
   const notice: BookingNotice | null =
     timeZone === null
-      ? { title: SETUP_TITLE, detail: raw?.time_zone === undefined ? SETUP_SQL : SETUP_TIME_ZONE }
+      ? raw?.time_zone === undefined
+        ? { title: UPDATE_TITLE, detail: UPDATE_SQL }
+        : { title: SETUP_TITLE, detail: SETUP_TIME_ZONE }
       : busyError === 'missing'
-      ? { title: SETUP_TITLE, detail: SETUP_SQL }
+      ? { title: UPDATE_TITLE, detail: UPDATE_SQL }
       : busyError === 'failed'
       ? { title: LOAD_FAILED, retry: true }
       : null
@@ -317,7 +336,13 @@ export const Booking = forwardRef<BookingHandle, {}>((_, ref) => {
 
             {/* Right form column */}
             <div className="lg:col-span-8 p-8 sm:p-10 lg:p-14">
-              {loadFailed && (
+              {setupMissing && (
+                <div className="py-16 text-center">
+                  <p className="text-olive-700 font-medium">{SETUP_TITLE}</p>
+                  <p className="mt-1 text-xs text-clay-300">{SETUP_SQL}</p>
+                </div>
+              )}
+              {loadFailed && !setupMissing && (
                 <div className="py-16 text-center">
                   <p className="text-olive-700 font-medium">{LOAD_FAILED}</p>
                   <button type="button" onClick={retryLoad} className="btn-ghost mt-5">
@@ -567,7 +592,7 @@ function StepDateTime({
       />
 
       {error && (
-        <div className="mt-4 px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">
+        <div role="alert" className="mt-4 px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">
           {error}
         </div>
       )}
@@ -702,16 +727,18 @@ function StepDetails({
       <StepTitle index={3} title="Your details" subtitle="So we can prepare for you" />
 
       <div className="mt-7 grid grid-cols-1 sm:grid-cols-2 gap-5 flex-1">
-        <FormField label="Full Name" icon={<User size={14} />}>
+        <FormField label="Full Name" htmlFor="booking-name" icon={<User size={14} />}>
           <input
+            id="booking-name"
             value={form.full_name}
             onChange={(e) => setForm({ ...form, full_name: e.target.value })}
             placeholder="Olivia Carter"
             className="input-field"
           />
         </FormField>
-        <FormField label="Email" icon={<Mail size={14} />}>
+        <FormField label="Email" htmlFor="booking-email" icon={<Mail size={14} />}>
           <input
+            id="booking-email"
             type="email"
             value={form.email}
             onChange={(e) => setForm({ ...form, email: e.target.value })}
@@ -719,8 +746,9 @@ function StepDetails({
             className="input-field"
           />
         </FormField>
-        <FormField label="Phone" icon={<Phone size={14} />}>
+        <FormField label="Phone" htmlFor="booking-phone" icon={<Phone size={14} />}>
           <input
+            id="booking-phone"
             type="tel"
             value={form.phone}
             onChange={(e) => setForm({ ...form, phone: e.target.value })}
@@ -728,8 +756,9 @@ function StepDetails({
             className="input-field"
           />
         </FormField>
-        <FormField label="Notes (optional)" icon={<Sparkles size={14} />} full>
+        <FormField label="Notes (optional)" htmlFor="booking-notes" icon={<Sparkles size={14} />} full>
           <textarea
+            id="booking-notes"
             rows={3}
             value={form.notes}
             onChange={(e) => setForm({ ...form, notes: e.target.value })}
@@ -740,7 +769,7 @@ function StepDetails({
       </div>
 
       {error && (
-        <div className="mt-4 px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">
+        <div role="alert" className="mt-4 px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">
           {error}
         </div>
       )}
@@ -749,7 +778,7 @@ function StepDetails({
         onBack={onBack}
         onNext={onSubmit}
         nextDisabled={!valid || submitting}
-        nextLabel={submitting ? 'Reserving…' : 'Confirm booking'}
+        nextLabel={submitting ? 'Sending…' : 'Request booking'}
         nextIcon={
           submitting ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />
         }
@@ -778,11 +807,11 @@ function StepSuccess({
         <span className="absolute inset-0 rounded-full border-2 border-sage-300/50 animate-ping" />
       </div>
 
-      <div className="eyebrow text-gold-400 mb-3">Reservation received</div>
+      <div className="eyebrow text-gold-400 mb-3">Reservation request received</div>
       <h3 className="font-display text-4xl text-olive-700 leading-tight">
         Thank you, <em className="italic font-light text-clay-400">{fullName.split(' ')[0]}</em>.
       </h3>
-      <p className="mt-3 text-espresso-300 max-w-md">
+      <p role="status" className="mt-3 text-espresso-300 max-w-md">
         Your treatment request has been received. Our team will confirm your session
         shortly via email.
       </p>
@@ -843,21 +872,23 @@ function StepTitle({
 
 function FormField({
   label,
+  htmlFor,
   icon,
   full,
   children,
 }: {
   label: string
+  htmlFor?: string
   icon?: React.ReactNode
   full?: boolean
   children: React.ReactNode
 }) {
   return (
     <div className={cn(full && 'sm:col-span-2')}>
-      <div className="label flex items-center gap-2">
+      <label htmlFor={htmlFor} className="label flex items-center gap-2">
         {icon && <span className="text-clay-300">{icon}</span>}
         {label}
-      </div>
+      </label>
       {children}
     </div>
   )

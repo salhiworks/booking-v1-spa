@@ -25,6 +25,16 @@ interface FormState {
   time_zone: string
 }
 
+const TZ_REMINDER_KEY = 'bookingV1:tzReminderDismissed'
+
+function readTzReminderDismissed(): boolean {
+  try {
+    return localStorage.getItem(TZ_REMINDER_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
 const EMPTY: FormState = {
   spa_name: '',
   spa_email: '',
@@ -41,6 +51,18 @@ export default function Settings() {
   const [form, setForm] = useState<FormState>(EMPTY)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  // The time zone stored in the settings row (the reminder follows the saved value, not the select).
+  const [savedTimeZone, setSavedTimeZone] = useState<string>(DEFAULT_TIME_ZONE)
+  const [tzReminderDismissed, setTzReminderDismissed] = useState(readTzReminderDismissed)
+
+  const dismissTzReminder = () => {
+    setTzReminderDismissed(true)
+    try {
+      localStorage.setItem(TZ_REMINDER_KEY, '1')
+    } catch {
+      // Storage unavailable: the reminder stays hidden for this visit only.
+    }
+  }
 
   useEffect(() => {
     let mounted = true
@@ -63,6 +85,7 @@ export default function Settings() {
           booking_notice_hours: data.booking_notice_hours,
           time_zone: data.time_zone ?? DEFAULT_TIME_ZONE,
         })
+        setSavedTimeZone(data.time_zone || DEFAULT_TIME_ZONE)
       }
       setLoading(false)
     })()
@@ -91,6 +114,7 @@ export default function Settings() {
         if (error) throw error
         if (data) setExisting(data)
       }
+      setSavedTimeZone(payload.time_zone)
       toast.success('Settings saved')
     } catch (e: any) {
       toast.error(e.message ?? 'Could not save settings')
@@ -222,6 +246,19 @@ export default function Settings() {
                       </option>
                     ))}
                   </select>
+                  {savedTimeZone === DEFAULT_TIME_ZONE && !tzReminderDismissed && (
+                    <p className="text-xs text-clay-300 mt-1.5">
+                      Is this your business's time zone? The sample setup uses {DEFAULT_TIME_ZONE}.
+                      Choose yours so available times and booking notice are right.{' '}
+                      <button
+                        type="button"
+                        onClick={dismissTzReminder}
+                        className="font-medium text-olive-700 underline underline-offset-2"
+                      >
+                        It's correct
+                      </button>
+                    </p>
+                  )}
                 </Field>
               </div>
             </Card>

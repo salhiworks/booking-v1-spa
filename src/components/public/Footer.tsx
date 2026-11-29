@@ -18,8 +18,8 @@ export function Footer({ settings }: { settings: SpaSettings }) {
               composed for those who believe stillness is a kind of luxury.
             </p>
             <div className="mt-8 flex gap-3">
-              <SocialIcon><Instagram size={16} /></SocialIcon>
-              <SocialIcon><Mail size={16} /></SocialIcon>
+              <SocialIcon label="Instagram"><Instagram size={16} /></SocialIcon>
+              <SocialIcon label="Email"><Mail size={16} /></SocialIcon>
             </div>
           </div>
 
@@ -92,10 +92,11 @@ function FooterTitle({ children }: { children: React.ReactNode }) {
   )
 }
 
-function SocialIcon({ children }: { children: React.ReactNode }) {
+function SocialIcon({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <a
       href="#"
+      aria-label={label}
       className="w-10 h-10 rounded-full border border-cream-100/15 flex items-center justify-center text-cream-100/70 hover:text-cream-50 hover:border-cream-100/40 hover:bg-cream-100/5 transition-all"
     >
       {children}

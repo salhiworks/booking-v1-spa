@@ -73,6 +73,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 setItems((prev) => prev.filter((i) => i.id !== t.id))
               }
               className="text-clay-300 hover:text-olive-700"
+              aria-label="Dismiss"
             >
               <X size={14} />
             </button>

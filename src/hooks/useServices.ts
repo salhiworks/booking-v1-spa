@@ -6,6 +6,7 @@ export function useServices(opts?: { onlyActive?: boolean }) {
   const [services, setServices] = useState<Service[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [errorCode, setErrorCode] = useState<string | null>(null)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -17,10 +18,12 @@ export function useServices(opts?: { onlyActive?: boolean }) {
     const { data, error } = await query
     if (error) {
       setError(error.message)
+      setErrorCode(error.code ?? null)
       setServices([])
     } else {
       setServices(data ?? [])
       setError(null)
+      setErrorCode(null)
     }
     setLoading(false)
   }, [opts?.onlyActive])
@@ -29,5 +32,5 @@ export function useServices(opts?: { onlyActive?: boolean }) {
     load()
   }, [load])
 
-  return { services, loading, error, reload: load }
+  return { services, loading, error, errorCode, reload: load }
 }

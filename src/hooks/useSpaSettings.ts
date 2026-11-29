@@ -17,6 +17,7 @@ export function useSpaSettings() {
   const [settings, setSettings] = useState<SpaSettings | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
+  const [errorCode, setErrorCode] = useState<string | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
 
   useEffect(() => {
@@ -32,6 +33,7 @@ export function useSpaSettings() {
       if (!mounted) return
       if (error) console.error('[spa_settings]', error)
       setError(!!error)
+      setErrorCode(error?.code ?? null)
       setSettings(data ?? null)
       setLoading(false)
     })()
@@ -42,5 +44,5 @@ export function useSpaSettings() {
 
   const reload = () => setReloadKey((k) => k + 1)
 
-  return { settings: settings ?? DEFAULTS, raw: settings, loading, error, reload }
+  return { settings: settings ?? DEFAULTS, raw: settings, loading, error, errorCode, reload }
 }

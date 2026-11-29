@@ -49,6 +49,7 @@ export function AdminLayout() {
           <button
             className="lg:hidden text-clay-300"
             onClick={() => setOpen(false)}
+            aria-label="Close menu"
           >
             <X size={18} />
           </button>
@@ -132,6 +133,7 @@ export function AdminLayout() {
               <button
                 className="lg:hidden text-clay-300"
                 onClick={() => setOpen(true)}
+                aria-label="Open menu"
               >
                 <Menu size={20} />
               </button>
