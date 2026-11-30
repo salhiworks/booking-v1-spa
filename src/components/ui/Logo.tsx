@@ -32,7 +32,7 @@ export function Logo({
             variant === 'light' ? 'text-cream-200/80' : 'text-clay-300'
           )}
         >
-          Wellness · Est. 2014
+          Wellness · Day Spa
         </div>
       </div>
     </div>

@@ -1,4 +1,4 @@
-import { ArrowRight, Leaf, Sparkles, Star } from 'lucide-react'
+import { ArrowRight, Leaf, Sparkles } from 'lucide-react'
 import { images } from '@/data/images'
 
 export function Hero({ onBook }: { onBook: () => void }) {
@@ -15,9 +15,9 @@ export function Hero({ onBook }: { onBook: () => void }) {
         {/* Left column */}
         <div className="lg:col-span-6 animate-fade-up">
           <div className="inline-flex items-center gap-3 px-4 py-2 rounded-full bg-cream-50/80 backdrop-blur border border-clay-100/80 shadow-soft">
-            <Star size={14} className="text-gold-400 fill-gold-300" />
+            <Leaf size={14} className="text-gold-400" />
             <span className="text-xs font-medium tracking-wider-2 uppercase text-olive-500">
-              Voted Best Wellness Sanctuary 2024
+              Massage · Facials · Body rituals
             </span>
           </div>
 
@@ -47,9 +47,9 @@ export function Hero({ onBook }: { onBook: () => void }) {
 
           <div className="mt-14 grid grid-cols-3 gap-6 max-w-md">
             {[
-              { v: '12+', l: 'Years caring' },
-              { v: '24', l: 'Therapists' },
-              { v: '4.9★', l: 'Guest rating' },
+              { v: 'Online', l: 'Booking' },
+              { v: '1:1', l: 'Every session' },
+              { v: 'Calm', l: 'Private rooms' },
             ].map((s) => (
               <div key={s.l} className="border-l border-clay-100 pl-5">
                 <div className="font-display text-3xl text-olive-700">{s.v}</div>

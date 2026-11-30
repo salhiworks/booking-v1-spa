@@ -24,7 +24,7 @@ export function Services({ onSelect }: { onSelect: (service: Service) => void })
             }
           />
           <p className="max-w-md text-espresso-300 leading-relaxed lg:text-right">
-            Every treatment is composed by hand — pairing certified therapists with
+            Every treatment is composed by hand — pairing attentive therapists with
             small-batch botanicals, warm linens, and unhurried silence.
           </p>
         </div>

@@ -10,8 +10,8 @@ const values = [
   },
   {
     icon: Heart,
-    title: 'Certified Therapists',
-    desc: 'Each therapist holds 600+ hours of training in restorative bodywork.',
+    title: 'Attentive Therapists',
+    desc: 'Pressure, focus and pace adjusted to you in every session.',
   },
   {
     icon: Sparkles,
@@ -51,9 +51,9 @@ export function About() {
             />
           </div>
           <div className="absolute top-[22%] right-[12%] bg-cream-50 rounded-2xl px-6 py-5 shadow-lift border border-clay-100 max-w-[220px]">
-            <div className="font-display text-3xl text-olive-700">10,400+</div>
+            <div className="font-display text-3xl text-olive-700">Unhurried</div>
             <div className="text-xs uppercase tracking-wider-2 text-clay-300 mt-1">
-              Treatments since 2014
+              Sessions by appointment
             </div>
           </div>
         </div>
@@ -72,8 +72,7 @@ export function About() {
           />
           <div className="mt-6 space-y-4 text-espresso-300 leading-relaxed">
             <p>
-              Serenity began as a small treatment room above a bakery on Linden Lane.
-              A decade later, our atelier is still guided by the same idea — that
+              Serenity is guided by one simple idea — that
               wellness is not an event, but an unhurried conversation between body,
               breath, and place.
             </p>
