@@ -18,7 +18,7 @@ export const images = {
   deepTissue: u('photo-1519823551278-64ac92734fb1', 1200),
   aromatherapy: u('photo-1515377905703-c4788e51af15', 1200),
   facial: u('photo-1570172619644-dfd03ed5d881', 1200),
-  bodyScrub: u('photo-1583416750470-d9bd9b2da89b', 1200),
+  bodyScrub: u('photo-1550623685-2227f7bbef18', 1200),
   hotStone: u('photo-1544161515-4ab6ce6db874', 1200),
   signature: u('photo-1540555700478-4be289fbecef', 1200),
   couples: u('photo-1591343395082-e120087004b4', 1200),
